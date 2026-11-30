@@ -16828,6 +16828,110 @@ function toHtmlReport(report) {
 `;
 }
 
+// src/feed-client.ts
+var DEFAULT_BLASTDRUM_API_URL = "https://api.blastdrum.dev";
+function validateApiBaseUrl(rawUrl) {
+  const trimmed = rawUrl.trim().replace(/\/+$/, "");
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(`Invalid --api-url "${rawUrl}". Must be a valid HTTPS URL.`);
+  }
+  const isLoopback = parsed.protocol === "http:" && (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost" || parsed.hostname === "[::1]");
+  if (parsed.protocol !== "https:" && !isLoopback) {
+    throw new Error(
+      `Insecure --api-url "${rawUrl}". Refusing to transmit Blastdrum license key over non-HTTPS remote URL.`
+    );
+  }
+  return trimmed;
+}
+function resolveApiKey(explicitKey) {
+  const key = (explicitKey ?? process.env["BLASTDRUM_API_KEY"] ?? "").trim();
+  if (!key) {
+    throw new Error(
+      "Missing Blastdrum API key. Pass --api-key <bd_live_...> or set BLASTDRUM_API_KEY in your environment."
+    );
+  }
+  if (!key.startsWith("bd_live_")) {
+    throw new Error(
+      'Invalid Blastdrum API key prefix. Expected a brand-scoped key starting with "bd_live_".'
+    );
+  }
+  return key;
+}
+function redactKey(text, key) {
+  return scrubSecrets(text.split(key).join("[REDACTED:BLASTDRUM_KEY]"));
+}
+async function verifyBlastdrumKey(options) {
+  const key = resolveApiKey(options.apiKey);
+  const baseUrl = validateApiBaseUrl(options.apiUrl ?? DEFAULT_BLASTDRUM_API_URL);
+  const res = await fetch(`${baseUrl}/v1/keys/verify`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${key}`,
+      "content-type": "application/json",
+      "x-brand": "blastdrum"
+    },
+    body: JSON.stringify({ brand: "blastdrum" }),
+    signal: AbortSignal.timeout(15e3)
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errText = typeof payload["error"] === "string" ? payload["error"] : `HTTP ${res.status}`;
+    throw new Error(`Key verification failed (${res.status}): ${redactKey(errText, key)}`);
+  }
+  return {
+    valid: Boolean(payload["valid"]),
+    brand: String(payload["brand"] ?? "blastdrum"),
+    tier: String(payload["tier"] ?? "pro"),
+    status: String(payload["status"] ?? "active"),
+    sweepsUsed: Number(payload["sweepsUsed"] ?? 0),
+    sweepsLimit: Number(payload["sweepsLimit"] ?? 0),
+    sweepsRemaining: Number(payload["sweepsRemaining"] ?? 0),
+    periodEnd: String(payload["periodEnd"] ?? "")
+  };
+}
+async function fetchBlastdrumFeed(options) {
+  const key = resolveApiKey(options.apiKey);
+  const baseUrl = validateApiBaseUrl(options.apiUrl ?? DEFAULT_BLASTDRUM_API_URL);
+  const res = await fetch(`${baseUrl}/v1/templates/feed`, {
+    method: "GET",
+    headers: {
+      authorization: `Bearer ${key}`,
+      accept: "application/json",
+      "x-brand": "blastdrum"
+    },
+    signal: AbortSignal.timeout(15e3)
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errText = typeof payload["error"] === "string" ? payload["error"] : `HTTP ${res.status}`;
+    throw new Error(`Template feed request failed (${res.status}): ${redactKey(errText, key)}`);
+  }
+  const rawTemplates = Array.isArray(payload["templates"]) ? payload["templates"] : [];
+  const templates = rawTemplates.map((item) => {
+    const obj = item && typeof item === "object" ? item : {};
+    return {
+      id: String(obj["id"] ?? ""),
+      title: String(obj["title"] ?? ""),
+      category: String(obj["category"] ?? ""),
+      severity: String(obj["severity"] ?? "high"),
+      cveRef: typeof obj["cveRef"] === "string" ? obj["cveRef"] : void 0,
+      publishedAt: String(obj["publishedAt"] ?? ""),
+      slaWindowHours: Number(obj["slaWindowHours"] ?? 48),
+      summary: String(obj["summary"] ?? "")
+    };
+  });
+  return {
+    brand: String(payload["brand"] ?? "blastdrum"),
+    tier: String(payload["tier"] ?? "pro"),
+    feedVersion: String(payload["feedVersion"] ?? "unknown"),
+    updatedAt: String(payload["updatedAt"] ?? ""),
+    templates
+  };
+}
+
 // src/mock-detonator.ts
 var import_yaml3 = __toESM(require_dist(), 1);
 import { existsSync, readdirSync as readdirSync3, readFileSync as readFileSync5, statSync as statSync3 } from "node:fs";
@@ -24492,7 +24596,7 @@ function parseN8nPath(targetPath) {
 }
 
 // src/mock-detonator.ts
-var BLASTDRUM_VERSION = "0.1.0";
+var BLASTDRUM_VERSION = "0.1.1";
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = dirname(__filename);
 function getDefaultTemplatesDir() {
@@ -26142,6 +26246,39 @@ program2.command("report <path>").description(
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       process.stderr.write(`${import_picocolors.default.red("blastdrum report error:")} ${scrubSecrets(msg)}
+`);
+      process.exitCode = 1;
+    }
+  }
+);
+program2.command("feed").description("Verify a Pro/Team bd_live_* API key or fetch the 48-hour private exploit template feed").option("--api-key <key>", "Brand-scoped Blastdrum API key (defaults to BLASTDRUM_API_KEY env var)").option("--api-url <url>", "Blastdrum API base URL (HTTPS required)", DEFAULT_BLASTDRUM_API_URL).option("--verify", "Verify license key and print quota status only", false).option("-f, --format <format>", "Output format: text | json", "text").option("-o, --out <file>", "Write output to file instead of stdout").action(
+  async (opts) => {
+    try {
+      const fmt = validateChoice("--format", opts.format, /* @__PURE__ */ new Set(["text", "json"]));
+      if (opts.verify) {
+        const verified = await verifyBlastdrumKey({ apiKey: opts.apiKey, apiUrl: opts.apiUrl });
+        const output2 = fmt === "json" ? JSON.stringify(verified, null, 2) : [
+          import_picocolors.default.bold(import_picocolors.default.green(`Blastdrum ${verified.tier.toUpperCase()} license verified (${verified.status})`)),
+          `Sweeps remaining: ${import_picocolors.default.bold(String(verified.sweepsRemaining))} / ${verified.sweepsLimit} (used: ${verified.sweepsUsed})`,
+          `Billing period ends: ${verified.periodEnd || "n/a"}`
+        ].join("\n");
+        emitOutput(output2, opts.out);
+        return;
+      }
+      const feed = await fetchBlastdrumFeed({ apiKey: opts.apiKey, apiUrl: opts.apiUrl });
+      const output = fmt === "json" ? JSON.stringify(feed, null, 2) : [
+        import_picocolors.default.bold(import_picocolors.default.cyan(`Blastdrum Private Template Feed v${feed.feedVersion} (${feed.tier.toUpperCase()})`)),
+        import_picocolors.default.dim(`Updated: ${feed.updatedAt} | Templates: ${feed.templates.length}`),
+        "",
+        ...feed.templates.flatMap((t) => [
+          `  \u2022 ${import_picocolors.default.bold(t.id)} [${t.severity.toUpperCase()}] \u2014 ${t.title}`,
+          import_picocolors.default.dim(`    ${t.summary}`)
+        ])
+      ].join("\n");
+      emitOutput(output, opts.out);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      process.stderr.write(`${import_picocolors.default.red("blastdrum feed error:")} ${scrubSecrets(msg)}
 `);
       process.exitCode = 1;
     }

@@ -12,6 +12,11 @@ import {
   type RunReport,
 } from '@detonation/core';
 import {
+  DEFAULT_BLASTDRUM_API_URL,
+  fetchBlastdrumFeed,
+  verifyBlastdrumKey,
+} from './feed-client.js';
+import {
   BLASTDRUM_VERSION,
   runBlastdrumDrill,
   runStaticScan,
@@ -323,6 +328,60 @@ program
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         process.stderr.write(`${pc.red('blastdrum report error:')} ${scrubSecrets(msg)}\n`);
+        process.exitCode = 1;
+      }
+    },
+  );
+
+program
+  .command('feed')
+  .description('Verify a Pro/Team bd_live_* API key or fetch the 48-hour private exploit template feed')
+  .option('--api-key <key>', 'Brand-scoped Blastdrum API key (defaults to BLASTDRUM_API_KEY env var)')
+  .option('--api-url <url>', 'Blastdrum API base URL (HTTPS required)', DEFAULT_BLASTDRUM_API_URL)
+  .option('--verify', 'Verify license key and print quota status only', false)
+  .option('-f, --format <format>', 'Output format: text | json', 'text')
+  .option('-o, --out <file>', 'Write output to file instead of stdout')
+  .action(
+    async (opts: {
+      apiKey?: string;
+      apiUrl: string;
+      verify: boolean;
+      format: string;
+      out?: string;
+    }) => {
+      try {
+        const fmt = validateChoice('--format', opts.format, new Set(['text', 'json']));
+        if (opts.verify) {
+          const verified = await verifyBlastdrumKey({ apiKey: opts.apiKey, apiUrl: opts.apiUrl });
+          const output =
+            fmt === 'json'
+              ? JSON.stringify(verified, null, 2)
+              : [
+                  pc.bold(pc.green(`Blastdrum ${verified.tier.toUpperCase()} license verified (${verified.status})`)),
+                  `Sweeps remaining: ${pc.bold(String(verified.sweepsRemaining))} / ${verified.sweepsLimit} (used: ${verified.sweepsUsed})`,
+                  `Billing period ends: ${verified.periodEnd || 'n/a'}`,
+                ].join('\n');
+          emitOutput(output, opts.out);
+          return;
+        }
+
+        const feed = await fetchBlastdrumFeed({ apiKey: opts.apiKey, apiUrl: opts.apiUrl });
+        const output =
+          fmt === 'json'
+            ? JSON.stringify(feed, null, 2)
+            : [
+                pc.bold(pc.cyan(`Blastdrum Private Template Feed v${feed.feedVersion} (${feed.tier.toUpperCase()})`)),
+                pc.dim(`Updated: ${feed.updatedAt} | Templates: ${feed.templates.length}`),
+                '',
+                ...feed.templates.flatMap((t) => [
+                  `  • ${pc.bold(t.id)} [${t.severity.toUpperCase()}] — ${t.title}`,
+                  pc.dim(`    ${t.summary}`),
+                ]),
+              ].join('\n');
+        emitOutput(output, opts.out);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        process.stderr.write(`${pc.red('blastdrum feed error:')} ${scrubSecrets(msg)}\n`);
         process.exitCode = 1;
       }
     },

@@ -20693,7 +20693,7 @@ var import_yaml3 = __toESM(require_dist(), 1);
 import { existsSync, readdirSync as readdirSync3, readFileSync as readFileSync5, statSync as statSync3 } from "node:fs";
 import { dirname, extname as extname3, join as join3, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-var BLASTDRUM_VERSION = "0.1.0";
+var BLASTDRUM_VERSION = "0.1.1";
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = dirname(__filename);
 function getDefaultTemplatesDir() {
@@ -22138,8 +22138,113 @@ async function runBlastdrumDrill(options) {
   };
   return { analysis, report };
 }
+
+// src/feed-client.ts
+var DEFAULT_BLASTDRUM_API_URL = "https://api.blastdrum.dev";
+function validateApiBaseUrl(rawUrl) {
+  const trimmed = rawUrl.trim().replace(/\/+$/, "");
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(`Invalid --api-url "${rawUrl}". Must be a valid HTTPS URL.`);
+  }
+  const isLoopback = parsed.protocol === "http:" && (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost" || parsed.hostname === "[::1]");
+  if (parsed.protocol !== "https:" && !isLoopback) {
+    throw new Error(
+      `Insecure --api-url "${rawUrl}". Refusing to transmit Blastdrum license key over non-HTTPS remote URL.`
+    );
+  }
+  return trimmed;
+}
+function resolveApiKey(explicitKey) {
+  const key = (explicitKey ?? process.env["BLASTDRUM_API_KEY"] ?? "").trim();
+  if (!key) {
+    throw new Error(
+      "Missing Blastdrum API key. Pass --api-key <bd_live_...> or set BLASTDRUM_API_KEY in your environment."
+    );
+  }
+  if (!key.startsWith("bd_live_")) {
+    throw new Error(
+      'Invalid Blastdrum API key prefix. Expected a brand-scoped key starting with "bd_live_".'
+    );
+  }
+  return key;
+}
+function redactKey(text, key) {
+  return scrubSecrets(text.split(key).join("[REDACTED:BLASTDRUM_KEY]"));
+}
+async function verifyBlastdrumKey(options) {
+  const key = resolveApiKey(options.apiKey);
+  const baseUrl = validateApiBaseUrl(options.apiUrl ?? DEFAULT_BLASTDRUM_API_URL);
+  const res = await fetch(`${baseUrl}/v1/keys/verify`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${key}`,
+      "content-type": "application/json",
+      "x-brand": "blastdrum"
+    },
+    body: JSON.stringify({ brand: "blastdrum" }),
+    signal: AbortSignal.timeout(15e3)
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errText = typeof payload["error"] === "string" ? payload["error"] : `HTTP ${res.status}`;
+    throw new Error(`Key verification failed (${res.status}): ${redactKey(errText, key)}`);
+  }
+  return {
+    valid: Boolean(payload["valid"]),
+    brand: String(payload["brand"] ?? "blastdrum"),
+    tier: String(payload["tier"] ?? "pro"),
+    status: String(payload["status"] ?? "active"),
+    sweepsUsed: Number(payload["sweepsUsed"] ?? 0),
+    sweepsLimit: Number(payload["sweepsLimit"] ?? 0),
+    sweepsRemaining: Number(payload["sweepsRemaining"] ?? 0),
+    periodEnd: String(payload["periodEnd"] ?? "")
+  };
+}
+async function fetchBlastdrumFeed(options) {
+  const key = resolveApiKey(options.apiKey);
+  const baseUrl = validateApiBaseUrl(options.apiUrl ?? DEFAULT_BLASTDRUM_API_URL);
+  const res = await fetch(`${baseUrl}/v1/templates/feed`, {
+    method: "GET",
+    headers: {
+      authorization: `Bearer ${key}`,
+      accept: "application/json",
+      "x-brand": "blastdrum"
+    },
+    signal: AbortSignal.timeout(15e3)
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errText = typeof payload["error"] === "string" ? payload["error"] : `HTTP ${res.status}`;
+    throw new Error(`Template feed request failed (${res.status}): ${redactKey(errText, key)}`);
+  }
+  const rawTemplates = Array.isArray(payload["templates"]) ? payload["templates"] : [];
+  const templates = rawTemplates.map((item) => {
+    const obj = item && typeof item === "object" ? item : {};
+    return {
+      id: String(obj["id"] ?? ""),
+      title: String(obj["title"] ?? ""),
+      category: String(obj["category"] ?? ""),
+      severity: String(obj["severity"] ?? "high"),
+      cveRef: typeof obj["cveRef"] === "string" ? obj["cveRef"] : void 0,
+      publishedAt: String(obj["publishedAt"] ?? ""),
+      slaWindowHours: Number(obj["slaWindowHours"] ?? 48),
+      summary: String(obj["summary"] ?? "")
+    };
+  });
+  return {
+    brand: String(payload["brand"] ?? "blastdrum"),
+    tier: String(payload["tier"] ?? "pro"),
+    feedVersion: String(payload["feedVersion"] ?? "unknown"),
+    updatedAt: String(payload["updatedAt"] ?? ""),
+    templates
+  };
+}
 export {
   BLASTDRUM_VERSION,
+  DEFAULT_BLASTDRUM_API_URL,
   MockToolSandbox,
   analyzeCodeNode,
   analyzeJavaScriptAst,
@@ -22150,6 +22255,7 @@ export {
   buildOpaqueNodeBlueprint,
   buildSafeTrifectaBlueprint,
   classifyN8nNodeType,
+  fetchBlastdrumFeed,
   getDefaultTemplatesDir,
   isLikelyDifyYaml,
   isLikelyN8nWorkflowJson,
@@ -22159,5 +22265,6 @@ export {
   parseN8nPath,
   parseN8nWorkflowData,
   runBlastdrumDrill,
-  runStaticScan
+  runStaticScan,
+  verifyBlastdrumKey
 };

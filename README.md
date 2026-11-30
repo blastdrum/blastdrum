@@ -40,6 +40,7 @@ npx blastdrum report ./workflow-export.json --format html --out mock-test-log.ht
 | `blastdrum scan <path>` | Offline DAG taint map + Acorn/Python AST + Opaque node detection (`--format text\|json\|sarif\|markdown\|html`, `--out <file>`) |
 | `blastdrum drill <path>` | Full offline mocked-tool adversarial drill + 2-turn `ai_memory` sleeper loop (`--mode sim\|byo-llm`, `--allow-byo-llm`, `--templates <dir>`, `--format ...`, `--out <file>`) |
 | `blastdrum report <path>` | White-labelable Factual Un-Warranted Automated Synthetic Mock Test Log (`--format html\|markdown`, `--org <name>`, `--out <file>`) |
+| `blastdrum feed` | Verify a Pro/Team `bd_live_*` API key (`--verify`) or fetch the 48-hour private exploit template feed over HTTPS (`BLASTDRUM_API_KEY`, `--format text\|json`, `--out <file>`) |
 
 ## GitHub Action
 

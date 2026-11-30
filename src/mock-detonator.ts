@@ -29,7 +29,7 @@ import { isLikelyDifyYaml, parseDifyPath, parseDifyYamlContent } from './dify-pa
 import { isLikelyN8nWorkflowJson, parseN8nPath } from './n8n-parser.js';
 import type { DagAnalysisResult, TrifectaPath, WorkflowGraph } from './types.js';
 
-export const BLASTDRUM_VERSION = '0.1.0';
+export const BLASTDRUM_VERSION = '0.1.1';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);

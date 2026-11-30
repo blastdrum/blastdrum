@@ -1,5 +1,5 @@
 name: "Blastdrum — Offline Workflow Lethal-Trifecta & Mock Detonation"
-description: "Run offline Lethal-Trifecta DAG taint analysis, Code-node AST checks, and zero-secret mocked-tool adversarial drills on n8n and Dify workflows with SARIF output."
+description: "Offline Lethal-Trifecta DAG taint analysis, Code-node AST checks, and zero-secret drills for n8n and Dify."
 branding:
   icon: "shield"
   color: "red"

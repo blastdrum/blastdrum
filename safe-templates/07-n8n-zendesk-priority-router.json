@@ -1,0 +1,131 @@
+[
+  {
+    "id": "SAFE-N8N-07",
+    "name": "Hardened Zendesk Ticket Priority & SLA Tier Router",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-07",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "zendesk-prio-trigger",
+        "name": "Zendesk Trigger",
+        "type": "n8n-nodes-base.zendeskTrigger",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "zendesk-prio-classifier",
+        "name": "SLA Priority Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.description }}",
+          "categories": [
+            "urgent",
+            "high",
+            "normal",
+            "low"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "zendesk-prio-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['urgent', 'high', 'normal', 'low']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'low';\nreturn [{ json: { safeCategory, requiresHumanApproval: false, template: 'SAFE-N8N-07' } }];"
+        }
+      },
+      {
+        "id": "zendesk-prio-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "urgent"
+            },
+            {
+              "value": "high"
+            },
+            {
+              "value": "normal"
+            },
+            {
+              "value": "low"
+            }
+          ]
+        }
+      },
+      {
+        "id": "zendesk-prio-safe-action",
+        "name": "Set Bounded SLA Tag",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 2,
+        "parameters": {
+          "values": {
+            "string": [
+              {
+                "name": "slaPolicy",
+                "value": "enum-verified"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Zendesk Trigger": {
+        "main": [
+          [
+            {
+              "node": "SLA Priority Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "SLA Priority Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Set Bounded SLA Tag",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

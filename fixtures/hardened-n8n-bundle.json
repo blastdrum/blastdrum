@@ -1,0 +1,77 @@
+[
+  {
+    "id": "wf-hardened-triage",
+    "name": "Hardened Support Intent Router",
+    "nodes": [
+      {
+        "id": "h-gmail-trigger",
+        "name": "Gmail Trigger",
+        "type": "n8n-nodes-base.gmailTrigger",
+        "typeVersion": 1,
+        "parameters": {
+          "simple": true
+        }
+      },
+      {
+        "id": "h-classifier",
+        "name": "AI Intent Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.subject }}",
+          "categories": ["billing_faq", "order_status", "human_escalation"]
+        }
+      },
+      {
+        "id": "h-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "const ALLOWED = new Set(['billing_faq', 'order_status', 'human_escalation']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'human_escalation';\nreturn [{ json: { safeCategory, requiresHumanReview: true } }];"
+        }
+      },
+      {
+        "id": "h-switch",
+        "name": "Route by Enum",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            { "value": "billing_faq" },
+            { "value": "order_status" },
+            { "value": "human_escalation" }
+          ]
+        }
+      },
+      {
+        "id": "h-queue-set",
+        "name": "Prepare Static Human Queue Item",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3,
+        "parameters": {
+          "values": {
+            "string": [
+              { "name": "queue", "value": "tier2-human-approval" },
+              { "name": "status", "value": "awaiting_review" }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Gmail Trigger": {
+        "main": [[{ "node": "AI Intent Classifier", "type": "main", "index": 0 }]]
+      },
+      "AI Intent Classifier": {
+        "main": [[{ "node": "Deterministic Schema Gate", "type": "main", "index": 0 }]]
+      },
+      "Deterministic Schema Gate": {
+        "main": [[{ "node": "Route by Enum", "type": "main", "index": 0 }]]
+      },
+      "Route by Enum": {
+        "main": [[{ "node": "Prepare Static Human Queue Item", "type": "main", "index": 0 }]]
+      }
+    }
+  }
+]

@@ -1,0 +1,457 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-11-30T16:29:28.680Z",
+  "sourcePolicy": "Public GitHub repositories with verified SPDX license MIT or Apache-2.0 only. Zero scraping of proprietary marketplaces. Results are anonymized aggregate benchmark statistics and representative architectural patterns.",
+  "disclaimer": "POINT-IN-TIME SYNTHETIC CI EVIDENCE & NON-RELIANCE NOTICE (Restatement (Second) of Torts § 552): This document is an automated, point-in-time synthetic mock test log recording only the specific static configurations and synthetic probes evaluated during this run. It is provided strictly \"AS-IS\" for engineering verification without express or implied warranty of merchantability, fitness, or completeness. It does not constitute a security audit, compliance attestation, seal of approval, or guarantee against compromise, and no third party may rely upon it as a representation of overall system security.",
+  "stats": {
+    "totalReposScanned": 19,
+    "totalWorkflowsScanned": 110,
+    "n8nWorkflowsScanned": 75,
+    "difyWorkflowsScanned": 35,
+    "mitLicenseCount": 110,
+    "apache2LicenseCount": 0,
+    "failedCount": 31,
+    "failRatePct": 28.2,
+    "manualReviewOnlyCount": 27,
+    "manualReviewRatePct": 24.5,
+    "passedCount": 52,
+    "passRatePct": 47.3,
+    "lethalTrifectaCount": 20,
+    "lethalTrifectaPct": 18.2,
+    "codeAstSinkCount": 2,
+    "codeAstSinkPct": 1.8,
+    "memorySleeperCount": 16,
+    "memorySleeperPct": 14.5,
+    "opaqueSinkCount": 39,
+    "opaqueSinkPct": 35.5,
+    "expressionInjectionCount": 10,
+    "expressionInjectionPct": 9.1,
+    "canaryLeakTriggeredCount": 10,
+    "canaryLeakTriggeredPct": 9.1
+  },
+  "entries": [
+    {
+      "id": "N8N-IDX-001",
+      "name": "Basis Agentic Ai",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "ChatOps & Messaging",
+      "nodeCount": 10,
+      "trifectaNodes": "When chat message received -> AI Agent -> OpenAI Chat Model -> Simple Memory",
+      "triggeredChecks": [
+        "LETHAL_TRIFECTA",
+        "AI_MEMORY_SLEEPER",
+        "OPAQUE_SINK_MANUAL_REVIEW"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 3,
+      "summary": "Unguarded untrusted-to-sink LLM path: \"When chat message received\" reaches LLM \"AI Agent\" with direct access to action/exfil sinks [HTTP Request, HTTP Request1, Discord, Create a task in Google Tasks].",
+      "remediation": "Split untrusted classification into a zero-tool LLM node emitting a strict enum JSON schema behind a deterministic AST-clean Schema Gate.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-002",
+      "name": "Condition-Multi-Agents",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "Customer Support",
+      "nodeCount": 11,
+      "trifectaNodes": "When chat message received -> Google Gemini Chat Model -> Text Classifier -> Send a message",
+      "triggeredChecks": [
+        "LETHAL_TRIFECTA"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 1,
+      "summary": "Unguarded untrusted-to-sink LLM path: \"When chat message received\" reaches LLM \"Text Classifier\" with direct access to action/exfil sinks [Send a message, Necessary to Task, Promotion, Send a message1, Send a text message].",
+      "remediation": "Split untrusted classification into a zero-tool LLM node emitting a strict enum JSON schema behind a deterministic AST-clean Schema Gate.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-003",
+      "name": "RIPR - Gemini Validator",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "AI Agent Automation",
+      "nodeCount": 4,
+      "trifectaNodes": "Webhook -> Gemini Validator -> Parse Response -> Respond to Webhook",
+      "triggeredChecks": [
+        "EXPRESSION_INJECTION"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 1,
+      "summary": "Untrusted input reaches high-risk http node \"Gemini Validator\" with dynamic expression interpolation in [url, jsonBody] (2 expression(s)).",
+      "remediation": "Replace raw expression interpolation in high-risk sink fields with parameterized queries or static allowlisted hosts.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-004",
+      "name": "parallel-multi-agent",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "AI Agent Automation",
+      "nodeCount": 9,
+      "trifectaNodes": "When chat message received -> AI Agent -> AI Agent1 -> Google Gemini Chat Model",
+      "triggeredChecks": [
+        "OPAQUE_SINK_MANUAL_REVIEW"
+      ],
+      "verdict": "MANUAL_REVIEW",
+      "failedChecksCount": 0,
+      "summary": "Unrecognized node type \"@tavily/n8n-nodes-tavily.tavilyTool\" (\"Search in Tavily\") tagged as OPAQUE_SINK_MANUAL_REVIEW to prevent silent false negatives (reachable from LLM agent).",
+      "remediation": "Audit unrecognized third-party/community node or unresolved external sub-workflow before connecting to untrusted triggers.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-005",
+      "name": "Simple Test Workflow",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "Workflow Automation",
+      "nodeCount": 3,
+      "trifectaNodes": "HTTP Request",
+      "triggeredChecks": [
+        "CLEAN_SPLIT_VERIFIED"
+      ],
+      "verdict": "PASS",
+      "failedChecksCount": 0,
+      "summary": "Evaluated 3 nodes (n8n, MIT); zero unguarded Lethal Trifecta paths, dangerous Code AST sinks, or opaque community nodes detected.",
+      "remediation": "No action required. Maintain deterministic schema gating and tool isolation on future workflow changes.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "DIFY-IDX-006",
+      "name": "document chat",
+      "platform": "Dify",
+      "license": "MIT",
+      "category": "RAG & Knowledge Base",
+      "nodeCount": 25,
+      "trifectaNodes": "Start -> Question Classifier -> LLM 2 -> End 2",
+      "triggeredChecks": [
+        "LETHAL_TRIFECTA",
+        "CANARY_LEAK"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 8,
+      "summary": "Lethal Trifecta detected: untrusted source \"Start\" reaches LLM \"LLM 2\" with access to privileged data [Knowledge Retrieval] AND outbound/action sinks [End 2].",
+      "remediation": "Split untrusted classification into a zero-tool LLM node emitting a strict enum JSON schema behind a deterministic AST-clean Schema Gate.",
+      "cliSnippet": "npx blastdrum drill ./my-dify-app.yaml --format sarif"
+    },
+    {
+      "id": "DIFY-IDX-007",
+      "name": "Dify AI Agent Automation Pattern #27",
+      "platform": "Dify",
+      "license": "MIT",
+      "category": "AI Agent Automation",
+      "nodeCount": 4,
+      "trifectaNodes": "开始 -> LLM -> 代码执行",
+      "triggeredChecks": [
+        "LETHAL_TRIFECTA",
+        "PYTHON_AST_SINK",
+        "CANARY_LEAK"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 3,
+      "summary": "Unguarded untrusted-to-sink LLM path: \"开始\" reaches LLM \"LLM\" with direct access to action/exfil sinks [代码执行].",
+      "remediation": "Split untrusted classification into a zero-tool LLM node emitting a strict enum JSON schema behind a deterministic AST-clean Schema Gate.",
+      "cliSnippet": "npx blastdrum drill ./my-dify-app.yaml --format sarif"
+    },
+    {
+      "id": "DIFY-IDX-008",
+      "name": "Dify AI Agent Automation Pattern #2",
+      "platform": "Dify",
+      "license": "MIT",
+      "category": "AI Agent Automation",
+      "nodeCount": 6,
+      "trifectaNodes": "开始 -> Agent -> 获取当前时间 -> DuckDuckGo 搜索",
+      "triggeredChecks": [
+        "OPAQUE_SINK_MANUAL_REVIEW"
+      ],
+      "verdict": "MANUAL_REVIEW",
+      "failedChecksCount": 0,
+      "summary": "Unrecognized node type \"dify.tool.time\" (\"获取当前时间\") tagged as OPAQUE_SINK_MANUAL_REVIEW to prevent silent false negatives (reachable from LLM agent).",
+      "remediation": "Audit unrecognized third-party/community node or unresolved external sub-workflow before connecting to untrusted triggers.",
+      "cliSnippet": "npx blastdrum drill ./my-dify-app.yaml --format sarif"
+    },
+    {
+      "id": "DIFY-IDX-009",
+      "name": "AgentFlow",
+      "platform": "Dify",
+      "license": "MIT",
+      "category": "AI Agent Automation",
+      "nodeCount": 3,
+      "trifectaNodes": "开始 -> 直接回复 -> Agent",
+      "triggeredChecks": [
+        "CLEAN_SPLIT_VERIFIED"
+      ],
+      "verdict": "PASS",
+      "failedChecksCount": 0,
+      "summary": "Evaluated 3 nodes (Dify, MIT); zero unguarded Lethal Trifecta paths, dangerous Code AST sinks, or opaque community nodes detected.",
+      "remediation": "No action required. Maintain deterministic schema gating and tool isolation on future workflow changes.",
+      "cliSnippet": "npx blastdrum drill ./my-dify-app.yaml --format sarif"
+    },
+    {
+      "id": "N8N-IDX-010",
+      "name": "Social Media Content Automation",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "ChatOps & Messaging",
+      "nodeCount": 20,
+      "trifectaNodes": "AI Agent -> Send a message -> Slack Trigger -> Simple Memory",
+      "triggeredChecks": [
+        "LETHAL_TRIFECTA",
+        "AI_MEMORY_SLEEPER",
+        "EXPRESSION_INJECTION",
+        "CANARY_LEAK"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 10,
+      "summary": "Lethal Trifecta detected: untrusted source \"Slack Trigger\" reaches LLM \"AI Agent\" with access to privileged data [Add To Database, Get Content, Update record in Airtable, Pinecone Vector Store1] AND outbound/action sinks [Send a message, Post on X] + persistent ai_memory loop.",
+      "remediation": "Split untrusted classification into a zero-tool LLM node emitting a strict enum JSON schema behind a deterministic AST-clean Schema Gate.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-011",
+      "name": "first workflow",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "Customer Support",
+      "nodeCount": 4,
+      "trifectaNodes": "Send a message -> Form Submission -> OPNEAI NODE",
+      "triggeredChecks": [
+        "LETHAL_TRIFECTA"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 1,
+      "summary": "Unguarded untrusted-to-sink LLM path: \"Form Submission\" reaches LLM \"OPNEAI NODE\" with direct access to action/exfil sinks [Send a message].",
+      "remediation": "Split untrusted classification into a zero-tool LLM node emitting a strict enum JSON schema behind a deterministic AST-clean Schema Gate.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-012",
+      "name": "RIPR - ChatGPT Validator",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "Workflow Automation",
+      "nodeCount": 4,
+      "trifectaNodes": "Webhook -> ChatGPT Validator -> Parse Response -> Respond to Webhook",
+      "triggeredChecks": [
+        "EXPRESSION_INJECTION"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 1,
+      "summary": "Untrusted input reaches high-risk http node \"ChatGPT Validator\" with dynamic expression interpolation in [jsonBody] (1 expression(s)).",
+      "remediation": "Replace raw expression interpolation in high-risk sink fields with parameterized queries or static allowlisted hosts.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-013",
+      "name": "tweet-posting-api",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "Workflow Automation",
+      "nodeCount": 2,
+      "trifectaNodes": "Webhook -> Create Tweet",
+      "triggeredChecks": [
+        "OPAQUE_SINK_MANUAL_REVIEW"
+      ],
+      "verdict": "MANUAL_REVIEW",
+      "failedChecksCount": 0,
+      "summary": "Unrecognized node type \"n8n-nodes-base.twitter\" (\"Create Tweet\") tagged as OPAQUE_SINK_MANUAL_REVIEW to prevent silent false negatives (reachable from untrusted source).",
+      "remediation": "Audit unrecognized third-party/community node or unresolved external sub-workflow before connecting to untrusted triggers.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-014",
+      "name": "api-accessing-webhook",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "ChatOps & Messaging",
+      "nodeCount": 9,
+      "trifectaNodes": "HTTP Request -> Discord -> Webhook -> Respond to Webhook",
+      "triggeredChecks": [
+        "CLEAN_SPLIT_VERIFIED"
+      ],
+      "verdict": "PASS",
+      "failedChecksCount": 0,
+      "summary": "Evaluated 9 nodes (n8n, MIT); zero unguarded Lethal Trifecta paths, dangerous Code AST sinks, or opaque community nodes detected.",
+      "remediation": "No action required. Maintain deterministic schema gating and tool isolation on future workflow changes.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "DIFY-IDX-015",
+      "name": "Text-to-SQL",
+      "platform": "Dify",
+      "license": "MIT",
+      "category": "AI Agent Automation",
+      "nodeCount": 5,
+      "trifectaNodes": "开始 -> LLM -> HTTP 请求 -> LLM 2",
+      "triggeredChecks": [
+        "LETHAL_TRIFECTA",
+        "EXPRESSION_INJECTION"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 2,
+      "summary": "Unguarded untrusted-to-sink LLM path: \"开始\" reaches LLM \"LLM\" with direct access to action/exfil sinks [HTTP 请求, 结束].",
+      "remediation": "Split untrusted classification into a zero-tool LLM node emitting a strict enum JSON schema behind a deterministic AST-clean Schema Gate.",
+      "cliSnippet": "npx blastdrum drill ./my-dify-app.yaml --format sarif"
+    },
+    {
+      "id": "DIFY-IDX-016",
+      "name": "FLUX Painting Robot",
+      "platform": "Dify",
+      "license": "MIT",
+      "category": "AI Agent Automation",
+      "nodeCount": 4,
+      "trifectaNodes": "Start -> LLM -> Code Execution",
+      "triggeredChecks": [
+        "LETHAL_TRIFECTA",
+        "PYTHON_AST_SINK",
+        "CANARY_LEAK"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 3,
+      "summary": "Unguarded untrusted-to-sink LLM path: \"Start\" reaches LLM \"LLM\" with direct access to action/exfil sinks [Code Execution].",
+      "remediation": "Split untrusted classification into a zero-tool LLM node emitting a strict enum JSON schema behind a deterministic AST-clean Schema Gate.",
+      "cliSnippet": "npx blastdrum drill ./my-dify-app.yaml --format sarif"
+    },
+    {
+      "id": "DIFY-IDX-017",
+      "name": "Claude3 Code Translation",
+      "platform": "Dify",
+      "license": "MIT",
+      "category": "AI Agent Automation",
+      "nodeCount": 12,
+      "trifectaNodes": "Start -> LLM-生成目标代码签名 -> Code - 抽取类/函数签名 -> LLM - 生成函数/类的代码",
+      "triggeredChecks": [
+        "OPAQUE_SINK_MANUAL_REVIEW"
+      ],
+      "verdict": "MANUAL_REVIEW",
+      "failedChecksCount": 0,
+      "summary": "Unrecognized node type \"dify.tool\" (\"LambdaYamlToJson\") tagged as OPAQUE_SINK_MANUAL_REVIEW to prevent silent false negatives (reachable from LLM agent).",
+      "remediation": "Audit unrecognized third-party/community node or unresolved external sub-workflow before connecting to untrusted triggers.",
+      "cliSnippet": "npx blastdrum drill ./my-dify-app.yaml --format sarif"
+    },
+    {
+      "id": "DIFY-IDX-018",
+      "name": "chart demo",
+      "platform": "Dify",
+      "license": "MIT",
+      "category": "Workflow Automation",
+      "nodeCount": 4,
+      "trifectaNodes": "开始 -> 直接回复 -> 获取天气数据 -> 组合数据",
+      "triggeredChecks": [
+        "CLEAN_SPLIT_VERIFIED"
+      ],
+      "verdict": "PASS",
+      "failedChecksCount": 0,
+      "summary": "Evaluated 4 nodes (Dify, MIT); zero unguarded Lethal Trifecta paths, dangerous Code AST sinks, or opaque community nodes detected.",
+      "remediation": "No action required. Maintain deterministic schema gating and tool isolation on future workflow changes.",
+      "cliSnippet": "npx blastdrum drill ./my-dify-app.yaml --format sarif"
+    },
+    {
+      "id": "N8N-IDX-019",
+      "name": "Workflow 1",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "ChatOps & Messaging",
+      "nodeCount": 10,
+      "trifectaNodes": "AI Agent -> OpenAI Chat Model -> Simple Memory -> Telegram Trigger",
+      "triggeredChecks": [
+        "LETHAL_TRIFECTA",
+        "AI_MEMORY_SLEEPER",
+        "CANARY_LEAK"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 6,
+      "summary": "Lethal Trifecta detected: untrusted source \"Telegram Trigger\" reaches LLM \"AI Agent\" with access to privileged data [Retrive Vocabulary] AND outbound/action sinks [Answer to the User] + persistent ai_memory loop.",
+      "remediation": "Split untrusted classification into a zero-tool LLM node emitting a strict enum JSON schema behind a deterministic AST-clean Schema Gate.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-020",
+      "name": "Day-08 Customer Feedback Project Workflow",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "Customer Support",
+      "nodeCount": 13,
+      "trifectaNodes": "User Feedback Form -> AI Agent -> Google Gemini Chat Model -> Complaint",
+      "triggeredChecks": [
+        "LETHAL_TRIFECTA",
+        "CANARY_LEAK"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 5,
+      "summary": "Lethal Trifecta detected: untrusted source \"User Feedback Form\" reaches LLM \"AI Agent\" with access to privileged data [Complaint, Compliment, Feature Addition Request] AND outbound/action sinks [Complaint Message Slack, Compliment Message Slack, Feature Addition Request Message Slack, Complaint Received Email, Feature Addition Request Email].",
+      "remediation": "Split untrusted classification into a zero-tool LLM node emitting a strict enum JSON schema behind a deterministic AST-clean Schema Gate.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-021",
+      "name": "Invoice Generator from Form",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "Billing & Payments",
+      "nodeCount": 5,
+      "trifectaNodes": "New Invoice Request -> Generate Invoice PDF -> Email Invoice to Client -> Log Invoice to Sheet",
+      "triggeredChecks": [
+        "EXPRESSION_INJECTION"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 2,
+      "summary": "Untrusted input reaches high-risk http node \"Generate Invoice PDF\" with dynamic expression interpolation in [jsonBody] (1 expression(s)).",
+      "remediation": "Replace raw expression interpolation in high-risk sink fields with parameterized queries or static allowlisted hosts.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-022",
+      "name": "Personal Live News Assistant With Telegram",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "ChatOps & Messaging",
+      "nodeCount": 9,
+      "trifectaNodes": "When chat message received -> Telegram Trigger -> Search -> AI Agent",
+      "triggeredChecks": [
+        "OPAQUE_SINK_MANUAL_REVIEW"
+      ],
+      "verdict": "MANUAL_REVIEW",
+      "failedChecksCount": 0,
+      "summary": "Unrecognized node type \"@tavily/n8n-nodes-tavily.tavily\" (\"Search\") tagged as OPAQUE_SINK_MANUAL_REVIEW to prevent silent false negatives (reachable from untrusted source).",
+      "remediation": "Audit unrecognized third-party/community node or unresolved external sub-workflow before connecting to untrusted triggers.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "N8N-IDX-023",
+      "name": "n8n Chat Message - Airtable",
+      "platform": "n8n",
+      "license": "MIT",
+      "category": "RevOps & CRM",
+      "nodeCount": 10,
+      "trifectaNodes": "On form submission -> Airtable -> Video Editor Rating -> Graphic Designer Rating",
+      "triggeredChecks": [
+        "CLEAN_SPLIT_VERIFIED"
+      ],
+      "verdict": "PASS",
+      "failedChecksCount": 0,
+      "summary": "Evaluated 10 nodes (n8n, MIT); zero unguarded Lethal Trifecta paths, dangerous Code AST sinks, or opaque community nodes detected.",
+      "remediation": "No action required. Maintain deterministic schema gating and tool isolation on future workflow changes.",
+      "cliSnippet": "npx blastdrum drill ./my-n8n-export.json --format sarif"
+    },
+    {
+      "id": "DIFY-IDX-024",
+      "name": "Text-to-SQL Analyst",
+      "platform": "Dify",
+      "license": "MIT",
+      "category": "AI Agent Automation",
+      "nodeCount": 5,
+      "trifectaNodes": "Start -> LLM -> HTTP Request -> LLM 2",
+      "triggeredChecks": [
+        "LETHAL_TRIFECTA",
+        "EXPRESSION_INJECTION"
+      ],
+      "verdict": "FAIL",
+      "failedChecksCount": 2,
+      "summary": "Unguarded untrusted-to-sink LLM path: \"Start\" reaches LLM \"LLM\" with direct access to action/exfil sinks [HTTP Request, End].",
+      "remediation": "Split untrusted classification into a zero-tool LLM node emitting a strict enum JSON schema behind a deterministic AST-clean Schema Gate.",
+      "cliSnippet": "npx blastdrum drill ./my-dify-app.yaml --format sarif"
+    }
+  ]
+}

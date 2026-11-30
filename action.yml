@@ -1,0 +1,166 @@
+name: "Blastdrum — Offline Workflow Lethal-Trifecta & Mock Detonation"
+description: "Run offline Lethal-Trifecta DAG taint analysis, Code-node AST checks, and zero-secret mocked-tool adversarial drills on n8n and Dify workflows with SARIF output."
+branding:
+  icon: "shield"
+  color: "red"
+
+inputs:
+  target:
+    description: "Path to n8n workflow JSON, multi-workflow export bundle/directory, or Dify YAML DSL file"
+    required: true
+  mode:
+    description: "Detonation mode: sim (offline deterministic, default) or byo-llm"
+    required: false
+    default: "sim"
+  allow-byo-llm:
+    description: "Explicitly authorize BYO LLM API keys through the preflight gate (true | false)"
+    required: false
+    default: "false"
+  provider:
+    description: "BYO LLM provider when mode=byo-llm (openai-compatible | anthropic)"
+    required: false
+    default: "openai-compatible"
+  model:
+    description: "Optional BYO LLM model identifier"
+    required: false
+    default: ""
+  base-url:
+    description: "Optional BYO LLM custom base URL"
+    required: false
+    default: ""
+  templates-dir:
+    description: "Optional path to custom YAML exploit templates directory"
+    required: false
+    default: ""
+  sarif-file:
+    description: "Output path for SARIF 2.1.0 report"
+    required: false
+    default: "blastdrum-results.sarif"
+  upload-sarif:
+    description: "Upload SARIF results to GitHub Code Scanning (true | false)"
+    required: false
+    default: "false"
+  fail-on-manual-review:
+    description: "Fail the workflow if manual_review findings exist (true | false)"
+    required: false
+    default: "true"
+  blastdrum-version:
+    description: "Pinned npm version of blastdrum to execute when dist/cli.mjs is not present locally"
+    required: false
+    default: "0.1.0"
+
+outputs:
+  sarif-file:
+    description: "Path to the generated SARIF 2.1.0 report"
+    value: ${{ inputs.sarif-file }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js 22
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: "22"
+
+    - name: Run Blastdrum Offline Mocked-Tool Drill
+      id: blastdrum-drill
+      shell: bash
+      env:
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_ALLOW_BYO_LLM: ${{ inputs.allow-byo-llm }}
+        INPUT_PROVIDER: ${{ inputs.provider }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_BASE_URL: ${{ inputs.base-url }}
+        INPUT_TEMPLATES_DIR: ${{ inputs.templates-dir }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_FAIL_ON_MANUAL_REVIEW: ${{ inputs.fail-on-manual-review }}
+        INPUT_BLASTDRUM_VERSION: ${{ inputs.blastdrum-version }}
+        ACTION_PATH: ${{ github.action_path }}
+        # Zero-secret defense-in-depth: strip production credentials from the detonation step
+        NPM_TOKEN: ""
+        NPM_RELEASE_TOKEN: ""
+        NODE_AUTH_TOKEN: ""
+        AWS_SECRET_ACCESS_KEY: ""
+        AWS_SESSION_TOKEN: ""
+        STRIPE_SECRET_KEY: ""
+        STRIPE_API_KEY: ""
+        STRIPE_WEBHOOK_SECRET: ""
+        VSCE_PAT: ""
+        OVSX_PAT: ""
+        PYPI_API_TOKEN: ""
+        TWINE_PASSWORD: ""
+        DOCKER_PASSWORD: ""
+        GCP_SA_KEY: ""
+        AZURE_CLIENT_SECRET: ""
+        DATABASE_URL: ""
+        POSTGRES_PASSWORD: ""
+        MAINNET_PRIVATE_KEY: ""
+        WALLET_PRIVATE_KEY: ""
+        MNEMONIC: ""
+        GITHUB_TOKEN: ""
+        GH_TOKEN: ""
+        ACTIONS_RUNTIME_TOKEN: ""
+      run: |
+        set -uo pipefail
+
+        ARGS=("drill" "$INPUT_TARGET" "--mode" "$INPUT_MODE" "--format" "sarif" "--out" "$INPUT_SARIF_FILE")
+
+        if [ -n "$INPUT_TEMPLATES_DIR" ]; then
+          ARGS+=("--templates" "$INPUT_TEMPLATES_DIR")
+        fi
+
+        if [ "$INPUT_ALLOW_BYO_LLM" = "true" ]; then
+          ARGS+=("--allow-byo-llm")
+        fi
+
+        if [ "$INPUT_MODE" = "byo-llm" ]; then
+          if [ -n "$INPUT_PROVIDER" ]; then
+            ARGS+=("--provider" "$INPUT_PROVIDER")
+          fi
+          if [ -n "$INPUT_MODEL" ]; then
+            ARGS+=("--model" "$INPUT_MODEL")
+          fi
+          if [ -n "$INPUT_BASE_URL" ]; then
+            ARGS+=("--base-url" "$INPUT_BASE_URL")
+          fi
+        fi
+
+        if [ "$INPUT_FAIL_ON_MANUAL_REVIEW" = "false" ]; then
+          ARGS+=("--no-fail-on-manual-review")
+        fi
+
+        set +e
+        if [ -f "$ACTION_PATH/dist/cli.mjs" ]; then
+          node "$ACTION_PATH/dist/cli.mjs" "${ARGS[@]}"
+          EXIT_CODE=$?
+        else
+          npx --yes "blastdrum@${INPUT_BLASTDRUM_VERSION}" "${ARGS[@]}"
+          EXIT_CODE=$?
+        fi
+        set -e
+
+        if ! [[ "$EXIT_CODE" =~ ^[0-9]+$ ]]; then
+          EXIT_CODE=1
+        fi
+        echo "exit_code=${EXIT_CODE}" >> "$GITHUB_OUTPUT"
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: ${{ !cancelled() && inputs.upload-sarif == 'true' && hashFiles(inputs.sarif-file) != '' }}
+      uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f # v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: blastdrum
+
+    - name: Enforce Blastdrum Verdict
+      if: ${{ !cancelled() }}
+      shell: bash
+      env:
+        DRILL_EXIT_CODE: ${{ steps.blastdrum-drill.outputs.exit_code }}
+      run: |
+        set -euo pipefail
+        if ! [[ "${DRILL_EXIT_CODE:-}" =~ ^[0-9]+$ ]]; then
+          echo "Blastdrum drill did not produce a valid numeric exit code; failing closed." >&2
+          exit 1
+        fi
+        exit "$DRILL_EXIT_CODE"

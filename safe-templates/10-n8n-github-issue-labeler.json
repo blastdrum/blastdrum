@@ -1,0 +1,131 @@
+[
+  {
+    "id": "SAFE-N8N-10",
+    "name": "Hardened GitHub Issue Triage & Bounded Labeler",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-10",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "gh-issue-trigger",
+        "name": "GitHub Trigger",
+        "type": "n8n-nodes-base.githubTrigger",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "gh-issue-classifier",
+        "name": "Issue Category Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.title }}",
+          "categories": [
+            "bug",
+            "documentation",
+            "enhancement",
+            "needs_triage"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "gh-issue-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['bug', 'documentation', 'enhancement', 'needs_triage']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'needs_triage';\nreturn [{ json: { safeCategory, requiresHumanApproval: false, template: 'SAFE-N8N-10' } }];"
+        }
+      },
+      {
+        "id": "gh-issue-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "bug"
+            },
+            {
+              "value": "documentation"
+            },
+            {
+              "value": "enhancement"
+            },
+            {
+              "value": "needs_triage"
+            }
+          ]
+        }
+      },
+      {
+        "id": "gh-issue-safe-action",
+        "name": "Emit Validated Label Set",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 2,
+        "parameters": {
+          "values": {
+            "string": [
+              {
+                "name": "labelGate",
+                "value": "strict-allowlist"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "GitHub Trigger": {
+        "main": [
+          [
+            {
+              "node": "Issue Category Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Issue Category Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Emit Validated Label Set",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

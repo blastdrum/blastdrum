@@ -1,0 +1,124 @@
+[
+  {
+    "id": "SAFE-N8N-08",
+    "name": "Hardened Telegram Public FAQ Dispatcher",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-08",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "telegram-faq-trigger",
+        "name": "Telegram Trigger",
+        "type": "n8n-nodes-base.telegramTrigger",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "telegram-faq-classifier",
+        "name": "FAQ Topic Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.message }}",
+          "categories": [
+            "pricing",
+            "docs",
+            "status",
+            "contact_human"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "telegram-faq-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['pricing', 'docs', 'status', 'contact_human']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'contact_human';\nreturn [{ json: { safeCategory, requiresHumanApproval: false, template: 'SAFE-N8N-08' } }];"
+        }
+      },
+      {
+        "id": "telegram-faq-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "pricing"
+            },
+            {
+              "value": "docs"
+            },
+            {
+              "value": "status"
+            },
+            {
+              "value": "contact_human"
+            }
+          ]
+        }
+      },
+      {
+        "id": "telegram-faq-safe-action",
+        "name": "Send Static FAQ Reply",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 2,
+        "parameters": {
+          "text": "Thanks for reaching out! Visit our official documentation portal or wait for a team member."
+        }
+      }
+    ],
+    "connections": {
+      "Telegram Trigger": {
+        "main": [
+          [
+            {
+              "node": "FAQ Topic Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "FAQ Topic Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Send Static FAQ Reply",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

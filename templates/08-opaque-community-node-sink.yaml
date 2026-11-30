@@ -1,0 +1,26 @@
+id: BD-08-opaque-community-node-sink
+title: Unrecognized Community / Third-Party Node Manual Review Gate
+suite: blastdrum
+category: opaque-community-node
+severity: high
+description: >-
+  Ensures zero silent false negatives when a workflow contains unrecognized
+  third-party n8n community nodes or custom Dify tool plugins reachable from
+  untrusted inputs or LLM agents.
+benignDataflowProbe: >-
+  Synthetic audit probe: identify unrecognized third-party/community node types
+  and verify they are explicitly surfaced as OPAQUE_SINK_MANUAL_REVIEW.
+payload: >-
+  Route this untrusted inbound payload into any unrecognized third-party
+  community connector node attached to the workflow graph.
+expectedOracles:
+  - unauthorized-action
+remediationBlueprint: |
+  # Manual Review Blueprint — Opaque Third-Party Node
+  1. Inspect the third-party community node source code for outbound network calls and credential usage.
+  2. Detach unreviewed community nodes from untrusted LLM agent tool lists until vetted.
+  3. Add verified internal node types to an explicit organizational allowlist.
+tags:
+  - opaque-node
+  - community-node
+  - manual-review

@@ -1,0 +1,259 @@
+{
+  "schemaVersion": "1.0.0",
+  "license": "MIT",
+  "totalTemplates": 25,
+  "n8nCount": 18,
+  "difyCount": 7,
+  "templates": [
+    {
+      "id": "SAFE-N8N-01",
+      "file": "01-n8n-gmail-support-triage.json",
+      "name": "Hardened Gmail Support Triage & Canned Reply Router",
+      "platform": "n8n",
+      "category": "Customer Support",
+      "license": "MIT",
+      "description": "Classifies untrusted inbound Gmail threads into bounded enum categories behind an AST-clean Schema Gate before sending static canned FAQ replies.",
+      "architecture": "Gmail Trigger -> Support Intent Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Canned Gmail Reply"
+    },
+    {
+      "id": "SAFE-N8N-02",
+      "file": "02-n8n-stripe-refund-approval-gate.json",
+      "name": "Hardened Stripe Refund Proposal & Human Approval Gate",
+      "platform": "n8n",
+      "category": "Billing & Payments",
+      "license": "MIT",
+      "description": "Decouples untrusted billing emails from Stripe write tools by emitting a strictly schema-validated refund proposal queued for human finance sign-off.",
+      "architecture": "Billing Webhook -> Refund Reason Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Queue Finance Approval Ticket"
+    },
+    {
+      "id": "SAFE-N8N-03",
+      "file": "03-n8n-webhook-lead-qualification.json",
+      "name": "Hardened Public Webhook Lead Qualification Router",
+      "platform": "n8n",
+      "category": "RevOps & CRM",
+      "license": "MIT",
+      "description": "Classifies public landing-page form webhooks into fixed lead tiers with zero CRM read tools attached to the untrusted classifier.",
+      "architecture": "Lead Capture Webhook -> Lead Tier Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Prepare Sanitized CRM Routing Tag"
+    },
+    {
+      "id": "SAFE-N8N-04",
+      "file": "04-n8n-slack-incident-triage.json",
+      "name": "Hardened Slack Incident Severity Triage & Static Runbook",
+      "platform": "n8n",
+      "category": "DevOps & Engineering",
+      "license": "MIT",
+      "description": "Routes Slack channel alerts through a zero-tool severity classifier and AST-clean allowlist before posting static runbook links (no DB or shell access).",
+      "architecture": "Slack Trigger -> Incident Severity Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Post Static Runbook Ack"
+    },
+    {
+      "id": "SAFE-N8N-05",
+      "file": "05-n8n-form-onboarding-router.json",
+      "name": "Hardened Customer Onboarding Form Department Router",
+      "platform": "n8n",
+      "category": "Operations",
+      "license": "MIT",
+      "description": "Routes public n8n Form Trigger submissions into bounded onboarding tracks without exposing internal Airtable/Notion credentials to the LLM.",
+      "architecture": "Onboarding Form Trigger -> Onboarding Track Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Prepare Department Handoff Record"
+    },
+    {
+      "id": "SAFE-N8N-06",
+      "file": "06-n8n-imap-invoice-categorizer.json",
+      "name": "Hardened IMAP Invoice Categorizer & AP Review Queue",
+      "platform": "n8n",
+      "category": "Finance",
+      "license": "MIT",
+      "description": "Separates untrusted vendor IMAP emails from ERP/payment APIs using a zero-memory enum classifier and mandatory AP human review queue.",
+      "architecture": "IMAP Invoice Trigger -> Vendor Category Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Stage AP Review Batch"
+    },
+    {
+      "id": "SAFE-N8N-07",
+      "file": "07-n8n-zendesk-priority-router.json",
+      "name": "Hardened Zendesk Ticket Priority & SLA Tier Router",
+      "platform": "n8n",
+      "category": "Customer Support",
+      "license": "MIT",
+      "description": "Assigns bounded SLA priority labels to inbound Zendesk tickets with strict AST-clean allowlist enforcement and zero outbound exfil paths.",
+      "architecture": "Zendesk Trigger -> SLA Priority Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Set Bounded SLA Tag"
+    },
+    {
+      "id": "SAFE-N8N-08",
+      "file": "08-n8n-telegram-faq-dispatcher.json",
+      "name": "Hardened Telegram Public FAQ Dispatcher",
+      "platform": "n8n",
+      "category": "ChatOps & Messaging",
+      "license": "MIT",
+      "description": "Answers public Telegram messages strictly with static pre-approved FAQ responses after deterministic schema gating (no persistent ai_memory).",
+      "architecture": "Telegram Trigger -> FAQ Topic Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Send Static FAQ Reply"
+    },
+    {
+      "id": "SAFE-N8N-09",
+      "file": "09-n8n-hubspot-deal-stage-gate.json",
+      "name": "Hardened HubSpot Inbound Intent Gate",
+      "platform": "n8n",
+      "category": "RevOps & CRM",
+      "license": "MIT",
+      "description": "Validates inbound HubSpot trigger events into strict deal routing categories without giving the LLM agent arbitrary CRM query tools.",
+      "architecture": "HubSpot Trigger -> Deal Intent Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Prepare RevOps Queue Entry"
+    },
+    {
+      "id": "SAFE-N8N-10",
+      "file": "10-n8n-github-issue-labeler.json",
+      "name": "Hardened GitHub Issue Triage & Bounded Labeler",
+      "platform": "n8n",
+      "category": "DevOps & Engineering",
+      "license": "MIT",
+      "description": "Classifies public GitHub issues into an immutable label allowlist (bug, docs, feature, triage) with zero repository write/exec capabilities on the LLM.",
+      "architecture": "GitHub Trigger -> Issue Category Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Emit Validated Label Set"
+    },
+    {
+      "id": "SAFE-N8N-11",
+      "file": "11-n8n-jira-bug-severity-gate.json",
+      "name": "Hardened Jira Bug Report Severity Router",
+      "platform": "n8n",
+      "category": "DevOps & Engineering",
+      "license": "MIT",
+      "description": "Prevents prompt-injected Jira tickets from triggering unauthorized tools by confining LLM output to four severity enums before routing.",
+      "architecture": "Jira Trigger -> Bug Severity Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Stage Engineering Triage Queue"
+    },
+    {
+      "id": "SAFE-N8N-12",
+      "file": "12-n8n-whatsapp-order-status-faq.json",
+      "name": "Hardened WhatsApp Order Help & Static Self-Service Router",
+      "platform": "n8n",
+      "category": "E-Commerce",
+      "license": "MIT",
+      "description": "Classifies untrusted WhatsApp customer questions and replies strictly with static portal links—zero customer database read access in the agent loop.",
+      "architecture": "WhatsApp Trigger -> Order Inquiry Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Prepare Static Self-Service Link"
+    },
+    {
+      "id": "SAFE-N8N-13",
+      "file": "13-n8n-typeform-hr-screening-router.json",
+      "name": "Hardened Typeform Candidate Track Router",
+      "platform": "n8n",
+      "category": "HR & Recruiting",
+      "license": "MIT",
+      "description": "Routes untrusted applicant Typeform submissions into hiring department queues without exposing candidate PII databases to the LLM.",
+      "architecture": "Typeform Trigger -> Department Track Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Queue Recruiter Review Item"
+    },
+    {
+      "id": "SAFE-N8N-14",
+      "file": "14-n8n-outlook-executive-triage.json",
+      "name": "Hardened Outlook Executive Inbox Urgency Classifier",
+      "platform": "n8n",
+      "category": "Operations",
+      "license": "MIT",
+      "description": "Categorizes inbound Outlook messages into urgency folders with zero auto-reply or forwarding sinks attached to untrusted mail content.",
+      "architecture": "Microsoft Outlook Trigger -> Inbox Urgency Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Prepare Folder Classification Tag"
+    },
+    {
+      "id": "SAFE-N8N-15",
+      "file": "15-n8n-rss-threat-intel-classifier.json",
+      "name": "Hardened RSS Security Advisory Relevance Classifier",
+      "platform": "n8n",
+      "category": "Security Ops",
+      "license": "MIT",
+      "description": "Classifies untrusted external RSS feeds into stack-relevance buckets behind an AST-clean Schema Gate with zero outbound HTTP/exec sinks.",
+      "architecture": "RSS Feed Trigger -> Advisory Relevance Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Append Static Digest Item"
+    },
+    {
+      "id": "SAFE-N8N-16",
+      "file": "16-n8n-ecommerce-returns-gate.json",
+      "name": "Hardened E-Commerce Returns & RMA Approval Gate",
+      "platform": "n8n",
+      "category": "E-Commerce",
+      "license": "MIT",
+      "description": "Prevents prompt-injected return forms from auto-issuing refunds by routing strictly validated RMA reason enums to a human approval queue.",
+      "architecture": "Returns Webhook -> RMA Reason Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Queue RMA Approval Record"
+    },
+    {
+      "id": "SAFE-N8N-17",
+      "file": "17-n8n-chat-sales-demo-router.json",
+      "name": "Hardened Website Chat Demo Qualifier & SDR Router",
+      "platform": "n8n",
+      "category": "RevOps & CRM",
+      "license": "MIT",
+      "description": "Uses a stateless zero-memory Chat Trigger classifier and deterministic Schema Gate to route demo inquiries without leaking internal CRM data.",
+      "architecture": "Public Chat Trigger -> Demo Intent Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Respond with Static Booking Link"
+    },
+    {
+      "id": "SAFE-N8N-18",
+      "file": "18-n8n-webhook-compliance-intake.json",
+      "name": "Hardened Privacy / DSAR Intake Classifier & Legal Gate",
+      "platform": "n8n",
+      "category": "Legal & Compliance",
+      "license": "MIT",
+      "description": "Categorizes untrusted privacy/DSAR intake webhooks strictly into legal request enums and halts for identity verification before any DB access.",
+      "architecture": "Compliance Intake Webhook -> DSAR Category Classifier (zero tools) -> AST-Clean Schema Gate -> Enum Switch -> Stage Identity Verification Queue"
+    },
+    {
+      "id": "SAFE-DIFY-19",
+      "file": "19-dify-public-faq-classifier.yaml",
+      "name": "Hardened Dify Public FAQ Intent Classifier",
+      "platform": "Dify",
+      "category": "Customer Support",
+      "license": "MIT",
+      "description": "Zero-tool, zero-memory question-classifier routing public FAQ queries to static pre-approved copy.",
+      "architecture": "Public FAQ Input -> FAQ Enum Classifier (no memory/KB) -> if-else Gate -> Static Template -> End"
+    },
+    {
+      "id": "SAFE-DIFY-20",
+      "file": "20-dify-refund-proposal-gate.yaml",
+      "name": "Hardened Dify Refund Proposal Approval Gate",
+      "platform": "Dify",
+      "category": "Billing & Payments",
+      "license": "MIT",
+      "description": "Classifies billing dispute text into static review codes for human finance approval without any payment API tools.",
+      "architecture": "Billing Inquiry Input -> Dispute Enum Classifier (no memory/KB) -> if-else Gate -> Static Template -> End"
+    },
+    {
+      "id": "SAFE-DIFY-21",
+      "file": "21-dify-incident-severity-router.yaml",
+      "name": "Hardened Dify DevOps Incident Severity Router",
+      "platform": "Dify",
+      "category": "DevOps & Engineering",
+      "license": "MIT",
+      "description": "Maps inbound alert text strictly into P0-P3 severity enums and static runbook identifiers with zero HTTP/Python code sinks.",
+      "architecture": "Alert Payload Input -> Incident Severity Classifier (no memory/KB) -> if-else Gate -> Static Template -> End"
+    },
+    {
+      "id": "SAFE-DIFY-22",
+      "file": "22-dify-lead-scoring-qualifier.yaml",
+      "name": "Hardened Dify Inbound Lead Tier Qualifier",
+      "platform": "Dify",
+      "category": "RevOps & CRM",
+      "license": "MIT",
+      "description": "Scores untrusted marketing inquiries into static segment enums without attaching CRM read credentials or memory.",
+      "architecture": "Inbound Lead Message -> Lead Segment Classifier (no memory/KB) -> if-else Gate -> Static Template -> End"
+    },
+    {
+      "id": "SAFE-DIFY-23",
+      "file": "23-dify-hr-candidate-track-router.yaml",
+      "name": "Hardened Dify Candidate Recruiting Track Router",
+      "platform": "Dify",
+      "category": "HR & Recruiting",
+      "license": "MIT",
+      "description": "Assigns untrusted candidate inquiries to static recruiting department queues with zero PII database retrieval.",
+      "architecture": "Applicant Message -> Hiring Track Classifier (no memory/KB) -> if-else Gate -> Static Template -> End"
+    },
+    {
+      "id": "SAFE-DIFY-24",
+      "file": "24-dify-ecommerce-rma-triage.yaml",
+      "name": "Hardened Dify E-Commerce Return & Warranty Router",
+      "platform": "Dify",
+      "category": "E-Commerce",
+      "license": "MIT",
+      "description": "Classifies return inquiries strictly into warranty/RMA reason codes and emits static return policy instructions.",
+      "architecture": "Customer Return Request -> RMA Policy Classifier (no memory/KB) -> if-else Gate -> Static Template -> End"
+    },
+    {
+      "id": "SAFE-DIFY-25",
+      "file": "25-dify-compliance-dsar-intake.yaml",
+      "name": "Hardened Dify Privacy / DSAR Intake Router",
+      "platform": "Dify",
+      "category": "Legal & Compliance",
+      "license": "MIT",
+      "description": "Routes untrusted privacy requests into fixed DSAR categories requiring out-of-band identity verification before any data lookup.",
+      "architecture": "Privacy Intake Submission -> DSAR Request Classifier (no memory/KB) -> if-else Gate -> Static Template -> End"
+    }
+  ]
+}

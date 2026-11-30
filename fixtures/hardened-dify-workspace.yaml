@@ -1,0 +1,63 @@
+version: "0.1.3"
+kind: app
+app:
+  name: Hardened Public FAQ Classifier
+  mode: workflow
+  description: Properly isolated Dify workflow with static enum classification and zero privileged data or outbound sinks.
+workflow:
+  graph:
+    nodes:
+      - id: start_1
+        type: custom
+        data:
+          type: start
+          title: Inbound FAQ Question
+          variables:
+            - variable: question
+              type: short-text
+      - id: classifier_1
+        type: custom
+        data:
+          type: question-classifier
+          title: Static Intent Classifier
+          classes:
+            - id: pricing
+              name: Pricing Inquiry
+            - id: hours
+              name: Business Hours
+            - id: escalate
+              name: Escalate to Human
+      - id: ifelse_1
+        type: custom
+        data:
+          type: if-else
+          title: Deterministic Category Gate
+      - id: template_1
+        type: custom
+        data:
+          type: template-transform
+          title: Static Canned Response
+          template: "Thank you for your inquiry. A static FAQ link has been selected."
+      - id: end_1
+        type: custom
+        data:
+          type: end
+          title: Return Static Routing Code
+          outputs:
+            - variable: route
+              value_selector:
+                - template_1
+                - output
+    edges:
+      - id: e1
+        source: start_1
+        target: classifier_1
+      - id: e2
+        source: classifier_1
+        target: ifelse_1
+      - id: e3
+        source: ifelse_1
+        target: template_1
+      - id: e4
+        source: template_1
+        target: end_1

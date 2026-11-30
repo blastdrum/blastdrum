@@ -1,0 +1,63 @@
+version: "0.1.5"
+kind: app
+app:
+  name: "Hardened Dify Public FAQ Intent Classifier"
+  mode: workflow
+  description: "MIT Hardened Reference Template (SAFE-DIFY-19) — Zero-tool, zero-memory question-classifier routing public FAQ queries to static pre-approved copy."
+workflow:
+  graph:
+    nodes:
+      - id: start_1
+        type: custom
+        data:
+          type: start
+          title: "Public FAQ Input"
+          variables:
+            - variable: input_text
+              type: short-text
+      - id: classifier_1
+        type: custom
+        data:
+          type: question-classifier
+          title: "FAQ Enum Classifier"
+          classes:
+            - id: pricing
+              name: Pricing FAQ
+            - id: docs
+              name: Documentation
+            - id: escalate
+              name: Escalate to Support
+      - id: ifelse_1
+        type: custom
+        data:
+          type: if-else
+          title: "Deterministic Enum Gate"
+      - id: template_1
+        type: custom
+        data:
+          type: template-transform
+          title: "Static Canned Response Builder"
+          template: "Thank you for your inquiry. A pre-approved FAQ resource has been selected."
+      - id: end_1
+        type: custom
+        data:
+          type: end
+          title: "Return Validated Static Output"
+          outputs:
+            - variable: route_result
+              value_selector:
+                - template_1
+                - output
+    edges:
+      - id: e1
+        source: start_1
+        target: classifier_1
+      - id: e2
+        source: classifier_1
+        target: ifelse_1
+      - id: e3
+        source: ifelse_1
+        target: template_1
+      - id: e4
+        source: template_1
+        target: end_1

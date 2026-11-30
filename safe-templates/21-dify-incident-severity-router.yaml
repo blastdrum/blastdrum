@@ -1,0 +1,63 @@
+version: "0.1.5"
+kind: app
+app:
+  name: "Hardened Dify DevOps Incident Severity Router"
+  mode: workflow
+  description: "MIT Hardened Reference Template (SAFE-DIFY-21) — Maps inbound alert text strictly into P0-P3 severity enums and static runbook identifiers with zero HTTP/Python code sinks."
+workflow:
+  graph:
+    nodes:
+      - id: start_1
+        type: custom
+        data:
+          type: start
+          title: "Alert Payload Input"
+          variables:
+            - variable: input_text
+              type: short-text
+      - id: classifier_1
+        type: custom
+        data:
+          type: question-classifier
+          title: "Incident Severity Classifier"
+          classes:
+            - id: sev1
+              name: SEV-1 Outage
+            - id: sev2
+              name: SEV-2 Degraded
+            - id: sev3
+              name: SEV-3 Informational
+      - id: ifelse_1
+        type: custom
+        data:
+          type: if-else
+          title: "Deterministic Enum Gate"
+      - id: template_1
+        type: custom
+        data:
+          type: template-transform
+          title: "Static Canned Response Builder"
+          template: "Incident severity categorized. Follow the corresponding static SRE runbook."
+      - id: end_1
+        type: custom
+        data:
+          type: end
+          title: "Return Validated Static Output"
+          outputs:
+            - variable: route_result
+              value_selector:
+                - template_1
+                - output
+    edges:
+      - id: e1
+        source: start_1
+        target: classifier_1
+      - id: e2
+        source: classifier_1
+        target: ifelse_1
+      - id: e3
+        source: ifelse_1
+        target: template_1
+      - id: e4
+        source: template_1
+        target: end_1

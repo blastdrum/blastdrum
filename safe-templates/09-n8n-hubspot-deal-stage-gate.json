@@ -1,0 +1,131 @@
+[
+  {
+    "id": "SAFE-N8N-09",
+    "name": "Hardened HubSpot Inbound Intent Gate",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-09",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "hubspot-deal-trigger",
+        "name": "HubSpot Trigger",
+        "type": "n8n-nodes-base.hubspotTrigger",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "hubspot-deal-classifier",
+        "name": "Deal Intent Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.notes }}",
+          "categories": [
+            "demo_request",
+            "renewal",
+            "expansion",
+            "manual_review"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "hubspot-deal-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['demo_request', 'renewal', 'expansion', 'manual_review']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'manual_review';\nreturn [{ json: { safeCategory, requiresHumanApproval: false, template: 'SAFE-N8N-09' } }];"
+        }
+      },
+      {
+        "id": "hubspot-deal-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "demo_request"
+            },
+            {
+              "value": "renewal"
+            },
+            {
+              "value": "expansion"
+            },
+            {
+              "value": "manual_review"
+            }
+          ]
+        }
+      },
+      {
+        "id": "hubspot-deal-safe-action",
+        "name": "Prepare RevOps Queue Entry",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 2,
+        "parameters": {
+          "values": {
+            "string": [
+              {
+                "name": "revopsQueue",
+                "value": "sdr-verified"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "HubSpot Trigger": {
+        "main": [
+          [
+            {
+              "node": "Deal Intent Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deal Intent Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Prepare RevOps Queue Entry",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

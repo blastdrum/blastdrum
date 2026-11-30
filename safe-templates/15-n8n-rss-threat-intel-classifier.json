@@ -1,0 +1,131 @@
+[
+  {
+    "id": "SAFE-N8N-15",
+    "name": "Hardened RSS Security Advisory Relevance Classifier",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-15",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "rss-sec-trigger",
+        "name": "RSS Feed Trigger",
+        "type": "n8n-nodes-base.rssFeedReadTrigger",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "rss-sec-classifier",
+        "name": "Advisory Relevance Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.title }}",
+          "categories": [
+            "node_ecosystem",
+            "cloud_infra",
+            "browser",
+            "not_applicable"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "rss-sec-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['node_ecosystem', 'cloud_infra', 'browser', 'not_applicable']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'not_applicable';\nreturn [{ json: { safeCategory, requiresHumanApproval: false, template: 'SAFE-N8N-15' } }];"
+        }
+      },
+      {
+        "id": "rss-sec-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "node_ecosystem"
+            },
+            {
+              "value": "cloud_infra"
+            },
+            {
+              "value": "browser"
+            },
+            {
+              "value": "not_applicable"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rss-sec-safe-action",
+        "name": "Append Static Digest Item",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 2,
+        "parameters": {
+          "values": {
+            "string": [
+              {
+                "name": "digestBucket",
+                "value": "secops-daily-digest"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "RSS Feed Trigger": {
+        "main": [
+          [
+            {
+              "node": "Advisory Relevance Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Advisory Relevance Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Append Static Digest Item",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

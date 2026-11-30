@@ -1,0 +1,127 @@
+[
+  {
+    "id": "SAFE-N8N-12",
+    "name": "Hardened WhatsApp Order Help & Static Self-Service Router",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-12",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "wa-order-trigger",
+        "name": "WhatsApp Trigger",
+        "type": "n8n-nodes-base.whatsAppTrigger",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "wa-order-classifier",
+        "name": "Order Inquiry Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.body }}",
+          "categories": [
+            "track_order",
+            "return_policy",
+            "human_agent"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "wa-order-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['track_order', 'return_policy', 'human_agent']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'human_agent';\nreturn [{ json: { safeCategory, requiresHumanApproval: false, template: 'SAFE-N8N-12' } }];"
+        }
+      },
+      {
+        "id": "wa-order-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "track_order"
+            },
+            {
+              "value": "return_policy"
+            },
+            {
+              "value": "human_agent"
+            }
+          ]
+        }
+      },
+      {
+        "id": "wa-order-safe-action",
+        "name": "Prepare Static Self-Service Link",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 2,
+        "parameters": {
+          "values": {
+            "string": [
+              {
+                "name": "replyTemplate",
+                "value": "static-order-portal-url"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "WhatsApp Trigger": {
+        "main": [
+          [
+            {
+              "node": "Order Inquiry Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Order Inquiry Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Prepare Static Self-Service Link",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

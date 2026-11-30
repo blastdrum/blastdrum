@@ -1,0 +1,56 @@
+{
+  "name": "blastdrum",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Offline Lethal-Trifecta DAG Taint Analyzer & AI-vs-AI Mocked-Tool Exploit Simulator for n8n and Dify workflows.",
+  "homepage": "https://blastdrum.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/blastdrum/blastdrum.git"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "blastdrum": "./dist/cli.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "dist/cli.mjs",
+    "dist/index.mjs",
+    "dist/*.d.ts",
+    "templates",
+    "safe-templates",
+    "action.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "pnpm build && pnpm test"
+  },
+  "devDependencies": {
+    "@detonation/core": "workspace:*",
+    "@types/node": "^22.15.0",
+    "acorn": "^8.14.1",
+    "commander": "^13.1.0",
+    "esbuild": "^0.28.2",
+    "picocolors": "^1.1.1",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2",
+    "yaml": "^2.7.1",
+    "zod": "^3.24.3"
+  }
+}

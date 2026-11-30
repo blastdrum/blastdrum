@@ -1,0 +1,121 @@
+[
+  {
+    "id": "SAFE-N8N-17",
+    "name": "Hardened Website Chat Demo Qualifier & SDR Router",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-17",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "chat-demo-trigger",
+        "name": "Public Chat Trigger",
+        "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "chat-demo-classifier",
+        "name": "Demo Intent Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.chatInput }}",
+          "categories": [
+            "book_demo",
+            "pricing_faq",
+            "support_redirect"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "chat-demo-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['book_demo', 'pricing_faq', 'support_redirect']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'support_redirect';\nreturn [{ json: { safeCategory, requiresHumanApproval: false, template: 'SAFE-N8N-17' } }];"
+        }
+      },
+      {
+        "id": "chat-demo-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "book_demo"
+            },
+            {
+              "value": "pricing_faq"
+            },
+            {
+              "value": "support_redirect"
+            }
+          ]
+        }
+      },
+      {
+        "id": "chat-demo-safe-action",
+        "name": "Respond with Static Booking Link",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 2,
+        "parameters": {
+          "respondWith": "text",
+          "responseBody": "Thank you! Please choose a time on our official scheduling page."
+        }
+      }
+    ],
+    "connections": {
+      "Public Chat Trigger": {
+        "main": [
+          [
+            {
+              "node": "Demo Intent Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Demo Intent Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Respond with Static Booking Link",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

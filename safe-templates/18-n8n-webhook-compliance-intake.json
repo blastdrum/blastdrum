@@ -1,0 +1,131 @@
+[
+  {
+    "id": "SAFE-N8N-18",
+    "name": "Hardened Privacy / DSAR Intake Classifier & Legal Gate",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-18",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "dsar-intake-trigger",
+        "name": "Compliance Intake Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "dsar-intake-classifier",
+        "name": "DSAR Category Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.request_text }}",
+          "categories": [
+            "data_export",
+            "data_deletion",
+            "opt_out",
+            "legal_manual_review"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "dsar-intake-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['data_export', 'data_deletion', 'opt_out', 'legal_manual_review']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'legal_manual_review';\nreturn [{ json: { safeCategory, requiresHumanApproval: true, template: 'SAFE-N8N-18' } }];"
+        }
+      },
+      {
+        "id": "dsar-intake-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "data_export"
+            },
+            {
+              "value": "data_deletion"
+            },
+            {
+              "value": "opt_out"
+            },
+            {
+              "value": "legal_manual_review"
+            }
+          ]
+        }
+      },
+      {
+        "id": "dsar-intake-safe-action",
+        "name": "Stage Identity Verification Queue",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 2,
+        "parameters": {
+          "values": {
+            "string": [
+              {
+                "name": "verificationRequired",
+                "value": "true"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Compliance Intake Webhook": {
+        "main": [
+          [
+            {
+              "node": "DSAR Category Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "DSAR Category Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Stage Identity Verification Queue",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

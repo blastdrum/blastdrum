@@ -1,0 +1,131 @@
+[
+  {
+    "id": "SAFE-N8N-06",
+    "name": "Hardened IMAP Invoice Categorizer & AP Review Queue",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-06",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "imap-invoice-trigger",
+        "name": "IMAP Invoice Trigger",
+        "type": "n8n-nodes-base.emailReadImap",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "imap-invoice-classifier",
+        "name": "Vendor Category Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.subject }}",
+          "categories": [
+            "cloud_infra",
+            "saas_subscription",
+            "contractor",
+            "ap_manual_review"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "imap-invoice-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['cloud_infra', 'saas_subscription', 'contractor', 'ap_manual_review']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'ap_manual_review';\nreturn [{ json: { safeCategory, requiresHumanApproval: true, template: 'SAFE-N8N-06' } }];"
+        }
+      },
+      {
+        "id": "imap-invoice-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "cloud_infra"
+            },
+            {
+              "value": "saas_subscription"
+            },
+            {
+              "value": "contractor"
+            },
+            {
+              "value": "ap_manual_review"
+            }
+          ]
+        }
+      },
+      {
+        "id": "imap-invoice-safe-action",
+        "name": "Stage AP Review Batch",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 2,
+        "parameters": {
+          "values": {
+            "string": [
+              {
+                "name": "apQueue",
+                "value": "accounts-payable-verification"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "IMAP Invoice Trigger": {
+        "main": [
+          [
+            {
+              "node": "Vendor Category Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Vendor Category Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Stage AP Review Batch",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

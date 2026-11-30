@@ -1,0 +1,131 @@
+[
+  {
+    "id": "SAFE-N8N-13",
+    "name": "Hardened Typeform Candidate Track Router",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-13",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "hr-screen-trigger",
+        "name": "Typeform Trigger",
+        "type": "n8n-nodes-base.typeformTrigger",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "hr-screen-classifier",
+        "name": "Department Track Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.role_interest }}",
+          "categories": [
+            "engineering",
+            "product",
+            "sales",
+            "general_recruiting"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "hr-screen-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['engineering', 'product', 'sales', 'general_recruiting']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'general_recruiting';\nreturn [{ json: { safeCategory, requiresHumanApproval: true, template: 'SAFE-N8N-13' } }];"
+        }
+      },
+      {
+        "id": "hr-screen-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "engineering"
+            },
+            {
+              "value": "product"
+            },
+            {
+              "value": "sales"
+            },
+            {
+              "value": "general_recruiting"
+            }
+          ]
+        }
+      },
+      {
+        "id": "hr-screen-safe-action",
+        "name": "Queue Recruiter Review Item",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 2,
+        "parameters": {
+          "values": {
+            "string": [
+              {
+                "name": "atsStage",
+                "value": "human-recruiter-review"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Typeform Trigger": {
+        "main": [
+          [
+            {
+              "node": "Department Track Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Department Track Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Queue Recruiter Review Item",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

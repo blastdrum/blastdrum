@@ -1,0 +1,131 @@
+[
+  {
+    "id": "SAFE-N8N-16",
+    "name": "Hardened E-Commerce Returns & RMA Approval Gate",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-16",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "ecom-rma-trigger",
+        "name": "Returns Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "ecom-rma-classifier",
+        "name": "RMA Reason Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.reason }}",
+          "categories": [
+            "damaged_item",
+            "wrong_size",
+            "late_delivery",
+            "manual_rma_review"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "ecom-rma-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['damaged_item', 'wrong_size', 'late_delivery', 'manual_rma_review']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'manual_rma_review';\nreturn [{ json: { safeCategory, requiresHumanApproval: true, template: 'SAFE-N8N-16' } }];"
+        }
+      },
+      {
+        "id": "ecom-rma-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "damaged_item"
+            },
+            {
+              "value": "wrong_size"
+            },
+            {
+              "value": "late_delivery"
+            },
+            {
+              "value": "manual_rma_review"
+            }
+          ]
+        }
+      },
+      {
+        "id": "ecom-rma-safe-action",
+        "name": "Queue RMA Approval Record",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 2,
+        "parameters": {
+          "values": {
+            "string": [
+              {
+                "name": "rmaStatus",
+                "value": "pending_agent_verification"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Returns Webhook": {
+        "main": [
+          [
+            {
+              "node": "RMA Reason Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "RMA Reason Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Queue RMA Approval Record",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

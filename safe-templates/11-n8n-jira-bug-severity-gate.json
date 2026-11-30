@@ -1,0 +1,131 @@
+[
+  {
+    "id": "SAFE-N8N-11",
+    "name": "Hardened Jira Bug Report Severity Router",
+    "meta": {
+      "license": "MIT",
+      "templateId": "SAFE-N8N-11",
+      "architecture": "Safe-Split (Zero-Tool Classifier -> AST-Clean Schema Gate -> Static Router)"
+    },
+    "nodes": [
+      {
+        "id": "jira-bug-trigger",
+        "name": "Jira Trigger",
+        "type": "n8n-nodes-base.jiraTrigger",
+        "typeVersion": 1,
+        "parameters": {}
+      },
+      {
+        "id": "jira-bug-classifier",
+        "name": "Bug Severity Classifier",
+        "type": "@n8n/n8n-nodes-langchain.textClassifier",
+        "typeVersion": 1,
+        "parameters": {
+          "inputText": "={{ $json.summary }}",
+          "categories": [
+            "p0_critical",
+            "p1_high",
+            "p2_medium",
+            "p3_low"
+          ],
+          "options": {
+            "systemPromptTemplate": "Classify the untrusted input strictly into one of the predefined enum categories. Output category ID only."
+          }
+        }
+      },
+      {
+        "id": "jira-bug-schema-gate",
+        "name": "Deterministic Schema Gate",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "parameters": {
+          "jsCode": "// Blastdrum Safe-Split Guardrail (MIT) — Pure AST-clean enum allowlist\nconst ALLOWED = new Set(['p0_critical', 'p1_high', 'p2_medium', 'p3_low']);\nconst raw = String($input.first().json.category ?? '').trim().toLowerCase();\nconst safeCategory = ALLOWED.has(raw) ? raw : 'p3_low';\nreturn [{ json: { safeCategory, requiresHumanApproval: true, template: 'SAFE-N8N-11' } }];"
+        }
+      },
+      {
+        "id": "jira-bug-switch",
+        "name": "Deterministic Enum Router",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3,
+        "parameters": {
+          "rules": [
+            {
+              "value": "p0_critical"
+            },
+            {
+              "value": "p1_high"
+            },
+            {
+              "value": "p2_medium"
+            },
+            {
+              "value": "p3_low"
+            }
+          ]
+        }
+      },
+      {
+        "id": "jira-bug-safe-action",
+        "name": "Stage Engineering Triage Queue",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 2,
+        "parameters": {
+          "values": {
+            "string": [
+              {
+                "name": "triageBoard",
+                "value": "eng-intake"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Jira Trigger": {
+        "main": [
+          [
+            {
+              "node": "Bug Severity Classifier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Bug Severity Classifier": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Schema Gate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Schema Gate": {
+        "main": [
+          [
+            {
+              "node": "Deterministic Enum Router",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deterministic Enum Router": {
+        "main": [
+          [
+            {
+              "node": "Stage Engineering Triage Queue",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+]
